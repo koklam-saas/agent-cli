@@ -1,6 +1,6 @@
 {
   "name": "koklam",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "查询 Koklam 门店营业、收款、商品与库存预警。",
   "extensions": {
     "com.doubao": {
