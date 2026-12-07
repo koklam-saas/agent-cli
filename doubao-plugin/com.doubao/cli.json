@@ -1,0 +1,13 @@
+{
+  "connectors": {
+    "koklam": {
+      "install": {
+        "default": ["npm install -g @koklam/agent-cli"],
+        "linux": ["npm install -g @koklam/agent-cli"]
+      },
+      "auth": { "default": ["koklam agent login"] },
+      "status": { "default": ["koklam agent status --json"] },
+      "statusMatchRegex": "\"logged_in\"\\s*:\\s*true"
+    }
+  }
+}

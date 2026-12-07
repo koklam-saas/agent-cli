@@ -1,0 +1,16 @@
+{
+  "name": "koklam",
+  "version": "0.2.0",
+  "description": "查询 Koklam 门店营业、收款、商品与库存预警。",
+  "extensions": {
+    "com.doubao": {
+      "displayName": {
+        "zh": "Koklam 门店助手"
+      },
+      "displayDescription": {
+        "zh": "用自然语言查看门店营业数据。"
+      },
+      "pluginVisiblePlatforms": ["pc"]
+    }
+  }
+}
