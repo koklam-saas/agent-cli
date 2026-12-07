@@ -14,7 +14,7 @@
   - `orderCount`：收据涉及的不同订单数，包含部分收款的订单；`averageAmount` = paidAmount / orderCount。
   - `totalAmount` / `discountAmount` / `depositAmount`：整单快照，含任意 Edge 收据时为 `null`，不要累加（会重复计算整单）。
   - 一行一家店；不同币种门店的行不可相加。
-- 示例：`koklam payment daily --store 阿达烧烤 --date 2026-12-03 --json`
+- 示例：`koklam payment daily --store 人民路店 --date 2026-12-03 --json`
 - 常见错误：`FORBIDDEN` → 两个权限都没有；`UPSTREAM_REJECTED` 且提示门店过多 → 指定门店（本命令本来就要求指定）。
 
 ## koklam payment category --store <名或ID> [--date YYYY-MM-DD] [--json]
@@ -26,5 +26,5 @@
   - `orderCount`：该分类涉及的不同订单数。
   - 服务端不返回百分比：占比 = 某行 `subtotal` / 同店各行 `subtotal` 合计，由你计算，并说明是计算值；币种未知（`context.currencyCode` 为 null），不要给金额加货币符号。
   - 没有数据的分类不出现；`items` 为空表示该店当天没有可归类销售。
-- 示例：`koklam payment category --store 阿达烧烤 --json`
+- 示例：`koklam payment category --store 人民路店 --json`
 - 常见错误：同上。

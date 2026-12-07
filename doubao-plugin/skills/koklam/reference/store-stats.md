@@ -9,7 +9,7 @@
 - 返回：`{source:2, data:{items:[{id, name, status}], total, pageNum, pageSize, hasMore}}`
   - `id` 门店真实 ID（后续 `--store` 直接用它最稳）；`name` 门店名；`status` 服务端原字符串码（以管理端字典为准，不要自行解释成营业状态）。
   - `source:2` 表示这是云端候选主数据，不是经营归档。
-- 示例：`koklam store search --keyword 阿达 --json`
+- 示例：`koklam store search --keyword 人民路 --json`
 - 常见错误：`FORBIDDEN` → 账号没有 `system:store:list`；`hasMore:true` → 加更精确的关键词，不要把第一页当全部。
 
 ## koklam stats daily [--date YYYY-MM-DD] [--json]
@@ -33,5 +33,5 @@
   - 指定 `--store`：恰一条该店序列。
   - `days` 日期升序、含今天，条数等于请求的 `days`；每日 `revenue` / `orderCount` 口径同 `stats daily`。
   - 对比只用返回的数字；不同门店可能币种不同（`context.currencyCode` 为 null），不要跨店相加。
-- 示例：`koklam stats trend --days 14 --store 阿达烧烤 --json`
+- 示例：`koklam stats trend --days 14 --store 人民路店 --json`
 - 常见错误：`--days 0` / `--days 32` → `INVALID_ARGUMENT`；`--store` 多命中 → `STORE_AMBIGUOUS`，见 SKILL.md 第 2 节。

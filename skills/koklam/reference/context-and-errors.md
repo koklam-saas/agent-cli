@@ -50,4 +50,4 @@
 | `INVALID_RESPONSE` | 5 | 响应不是约定结构（含缺 `context` 头） | 说明异常，不截取字段，建议稍后重试 |
 | `NETWORK_ERROR` | 5 | 连接失败或超时 | 说明网络问题，稍后重试一次 |
 
-`STORE_AMBIGUOUS` 的 `detail.candidates` 形如 `[{"id":"3","name":"阿达烧烤"},{"id":"4","name":"阿达烧烤分店"}]`，只能用来让用户选，不能自行挑选。
+`STORE_AMBIGUOUS` 的 `detail.candidates` 形如 `[{"id":"3","name":"人民路店"},{"id":"4","name":"人民路二店"}]`，只能用来让用户选，不能自行挑选。

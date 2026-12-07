@@ -12,7 +12,7 @@
   - `saleMode`：0 按件、1 重量；`priceUnitCode` 计价单位代码（按件默认 `piece`，称重固定 `g`）；`status` 服务端原字符串码。
   - 商品名是当前 `content-language` 下的名称；同名商品只是候选，不代表同一个商品。
   - **不含实时库存**；要看库存用 `inventory alerts`。
-- 示例：`koklam product search --store 阿达烧烤 --keyword 可乐 --json`
+- 示例：`koklam product search --store 人民路店 --keyword 可乐 --json`
 - 常见错误：`--keyword` 缺失或超过 200 字 → `INVALID_ARGUMENT`；`--page` 越过末页 → `INVALID_ARGUMENT`。
 
 ## koklam product get <productId> [--json]
@@ -34,5 +34,5 @@
   - `detectedAt`：首次进入预警集合的时间，Unix 毫秒（十进制字符串）。
   - 按 `detectedAt` 倒序；`items` 为空且 `total=0` 时直接说「暂无触发库存预警的商品」，不要再用关键词乱猜。
   - `hasMore:true` 时如实说明只展示本页。
-- 示例：`koklam inventory alerts --store 阿达烧烤 --json`
+- 示例：`koklam inventory alerts --store 人民路店 --json`
 - 常见错误：`FORBIDDEN` → 门店不在授权范围；`STORE_AMBIGUOUS` → 先让用户选店。
