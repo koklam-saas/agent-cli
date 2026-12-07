@@ -1,0 +1,19 @@
+{
+  "name": "{{NAME}}",
+  "version": "{{VERSION}}",
+  "description": "{{DESCRIPTION}}",
+  "license": "UNLICENSED",
+  "files": [
+    "bin"
+  ],
+  "os": [
+    "{{OS}}"
+  ],
+  "cpu": [
+    "{{CPU}}"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

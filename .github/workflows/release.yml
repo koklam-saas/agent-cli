@@ -1,0 +1,140 @@
+# 发布流水线：推送 v<版本> tag → 五个平台各构建一个单文件二进制 → 打 GitHub Release 资产与 npm tarball。
+# npm 不在 CI 里发布：tarball 作为 artifact 下载后，在本机用已登录的会话按顺序 npm publish（见 README「发布流程」）。
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  # 手动触发只构建、不发布：用来在不打 tag 的情况下试跑五个平台。
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # CI 不读任何人的 ~/.npmrc：构建依赖只从官方源取。
+  NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+
+jobs:
+  verify:
+    name: 校验 tag 与版本号
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      # 先校验再构建：tag 写错时不白跑五个平台（macOS / Windows 的队列更慢）。
+      - name: tag 必须等于 v<packages/main/package.json 的版本>
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(node -p "require('./packages/main/package.json').version")"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$TAG" != "v$version" ]]; then
+            echo "::error::tag $TAG 与 packages/main/package.json 的版本 $version 不一致"
+            exit 1
+          fi
+          echo "版本 $version"
+
+  build:
+    name: 构建 ${{ matrix.key }}
+    needs: verify
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # 构建用哪个系统不影响产物的系统要求：二进制是官方 Node 自带的运行时，这里只做注入与签名。
+        include:
+          - key: darwin-arm64
+            runner: macos-15
+          - key: darwin-x64
+            runner: macos-15-intel
+          - key: linux-x64
+            runner: ubuntu-24.04
+          - key: linux-arm64
+            runner: ubuntu-24.04-arm
+          - key: win32-x64
+            runner: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      # 不要加 --omit=optional：esbuild 的平台二进制是可选依赖，省掉它构建会失败。
+      - run: npm ci
+      - run: node scripts/build-sea.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: binary-${{ matrix.key }}
+          path: dist/${{ matrix.key }}/koklam*
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: GitHub Release 与 npm 包
+    needs: [verify, build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read # 取回本流程 build 任务上传的 artifact
+      contents: write # 创建 Release、上传资产
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: 取回各平台二进制
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          keys="$(node --input-type=module -e "const { PLATFORMS } = await import('./scripts/platforms.mjs'); console.log(PLATFORMS.map((item) => item.key).join(' '))")"
+          for key in $keys; do
+            gh run download "$GITHUB_RUN_ID" --name "binary-$key" --dir "dist/$key"
+          done
+          # artifact 以 zip 中转，不保证保留可执行位；Release 归档与 npm 平台包都要求 0755。
+          chmod 755 dist/*/koklam dist/*/koklam.exe
+          ls -la dist/*/koklam*
+      - name: 打 Release 归档与校验清单
+        run: npm run pack:release
+      - name: 创建 Release 并上传资产
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # 预发布版本（如 v0.3.0-beta.1）标记为 pre-release：releases/latest 与安装脚本都不会把它推给商户。
+          prerelease_flag=()
+          if [[ "$TAG" == *-* ]]; then prerelease_flag+=(--prerelease); fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG 已存在，覆盖上传同名资产"
+          else
+            gh release create "$TAG" dist/release/* \
+              --title "koklam ${TAG#v}" \
+              --notes-file .github/release-notes.md \
+              --generate-notes \
+              --verify-tag \
+              "${prerelease_flag[@]}"
+          fi
+          gh release upload "$TAG" dist/release/* --clobber
+      - name: 打 npm 包（只产出 tarball，发布在本机执行）
+        run: npm run pack:npm
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-tarballs
+          path: dist/npm/
+          if-no-files-found: error
+          retention-days: 14
+      - name: 汇总
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" --json url,assets --jq '.url, (.assets[] | "  \(.name)  \(.size / 1048576 | floor) MB")'
+          echo "npm tarball 待发布：gh run download $GITHUB_RUN_ID --name npm-tarballs --dir dist/npm"

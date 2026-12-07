@@ -1,0 +1,20 @@
+{
+  "name": "koklam-agent-cli-build",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "@koklam/agent-cli 的构建与发布工具（本包不发布；可发布的主包在 packages/main）",
+  "engines": {
+    "node": "24.22.2"
+  },
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "build": "node scripts/build-sea.mjs",
+    "pack:release": "node scripts/pack-release.mjs",
+    "pack:npm": "node scripts/pack-npm.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "postject": "1.0.0-alpha.6"
+  }
+}
