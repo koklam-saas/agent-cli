@@ -1,20 +1,35 @@
 {
-  "name": "koklam-agent-cli-build",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@koklam/agent-cli",
+  "version": "0.2.0",
+  "description": "Koklam 商户 AI 助手 CLI（只读）：用商户自己的账号查看门店营业、收款、商品与库存预警",
   "type": "module",
-  "description": "@koklam/agent-cli 的构建与发布工具（本包不发布；可发布的主包在 packages/main）",
+  "license": "UNLICENSED",
+  "bin": {
+    "koklam": "./bin/koklam.mjs"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "skills/"
+  ],
   "engines": {
-    "node": "24.22.2"
+    "node": ">=22"
   },
   "scripts": {
-    "sync": "node scripts/sync.mjs",
-    "build": "node scripts/build-sea.mjs",
-    "pack:release": "node scripts/pack-release.mjs",
-    "pack:npm": "node scripts/pack-npm.mjs"
+    "sync": "node scripts/sync.mjs"
   },
-  "devDependencies": {
-    "esbuild": "0.28.2",
-    "postject": "1.0.0-alpha.6"
-  }
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/koklam-saas/agent-cli.git"
+  },
+  "keywords": [
+    "koklam",
+    "cli",
+    "agent",
+    "ai-assistant"
+  ]
 }
