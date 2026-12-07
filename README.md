@@ -20,7 +20,7 @@ koklam --help
 
 ## 配置云端地址
 
-商户命令**必须**显式配置云端地址，程序不内置任何默认地址：
+程序不内置任何默认地址。执行 `koklam agent login` 时**必须**先配置云端地址；登录后它会随会话保存，之后的命令都沿用登录时的地址（令牌只会发回签发它的地址）：
 
 ```sh
 export KOKLAM_API_BASE_URL=http://103.236.88.53:35590
@@ -33,6 +33,8 @@ setx KOKLAM_API_BASE_URL http://103.236.88.53:35590
 ```
 
 然后重新打开终端。
+
+> 更换地址后（例如以后换成 HTTPS 域名）需要重新执行 `koklam agent login`，已保存的登录不会自动切到新地址。
 
 > 注意：当前地址是 IP + HTTP，传输不加密——登录令牌和查询到的营业数据在网络上以明文传输，同一网络中的第三方有可能看到或篡改。启用正式 HTTPS 域名后，把这个变量换成新地址即可，命令不变。
 
@@ -114,7 +116,7 @@ koklam skill install --dir ~/.codex/skills    # Codex 用户：装到 Codex 的 
 | 退出码 | 含义 | 常见原因 |
 | --- | --- | --- |
 | 0 | 成功 | |
-| 2 | 参数错误 | 未设置 `KOKLAM_API_BASE_URL`、参数缺失或格式不对；门店名匹配到多家（`STORE_AMBIGUOUS`，返回候选） |
+| 2 | 参数错误 | 执行 `koklam agent login` 时未设置 `KOKLAM_API_BASE_URL`、参数缺失或格式不对；门店名匹配到多家（`STORE_AMBIGUOUS`，返回候选） |
 | 3 | 认证失效 | 未登录、登录过期或在 App 上被移除（`NOT_LOGGED_IN` / `AUTH_REQUIRED`）→ 重新执行 `koklam agent login` |
 | 4 | 服务端拒绝 | 没有对应权限（`FORBIDDEN`）、业务拒绝（`UPSTREAM_REJECTED`）、二维码过期或被拒绝（`QR_EXPIRED` / `QR_REJECTED`） |
 | 5 | 网络、服务不可用或协议错误 | 云端地址不通、超时（`NETWORK_ERROR`）、服务维护中或被限流（`UPSTREAM_UNAVAILABLE`）、响应不符合约定（`INVALID_RESPONSE`）；稍后可重试，不影响已保存的登录 |
@@ -147,7 +149,7 @@ rm -r ~/.koklam/agent ~/.agents/skills/koklam            # 本地会话与已安
 
 | 变量 | 必填 | 说明 |
 | --- | --- | --- |
-| `KOKLAM_API_BASE_URL` | 是 | 云端地址，例如 `http://103.236.88.53:35590` |
+| `KOKLAM_API_BASE_URL` | 登录时必填 | 云端地址，例如 `http://103.236.88.53:35590`；登录时读取并随会话保存 |
 | `KOKLAM_NPM_REGISTRY` | 否 | `koklam agent upgrade --check` 使用的 npm 源；不设置时先查官方源，失败再查 npmmirror |
 | `KOKLAM_SESSION_DIR` | 否 | 数据目录，默认 `~/.koklam`（登录会话与二维码图片都在它下面的 `agent/`） |
 
@@ -156,7 +158,7 @@ rm -r ~/.koklam/agent ~/.agents/skills/koklam            # 本地会话与已安
 **`koklam: command not found`**
 npm 的全局安装目录不在 PATH 里。用 `npm prefix -g` 查看安装位置，把它的 `bin` 子目录加入 PATH 后重新打开终端。
 
-**安装时提示 `Unsupported engine`，或运行 `koklam` 没有输出**
+**安装时提示 `Unsupported engine`，或运行 `koklam` 时报错**
 Node.js 版本低于 22。用 `node -v` 确认后先升级 Node.js，再重新安装。
 
 **企业网络把 `@koklam` 这个 scope 映射到了别的 npm 源**
@@ -173,6 +175,7 @@ Node.js 版本低于 22。用 `node -v` 确认后先升级 Node.js，再重新�
 ## 维护者说明
 
 - 本仓库就是 npm 包本身：`package.json` 的 `version` 是版本号的唯一事实源，没有构建步骤。
+- 公开仓库的提交会连同作者邮箱一起对外可见：提交前确认 `git config user.email` 用的是 GitHub 的 noreply 地址或工作邮箱，不要用个人邮箱。
 - `bin/`、`lib/`、`skills/` 由内部仓库同步生成，**不要在本仓库手改**：改完内部仓库并统一三处版本号（内部仓库 `package.json`、`doubao-plugin/plugin.json`、本仓库 `package.json`）后执行 `npm run sync`，它会校验版本一致、模块引用闭包，以及不含内部运维侧常量。
 - 发布：`npm publish --@koklam:registry=https://registry.npmjs.org/`。必须带这个参数——npm 选源时 scope 映射的优先级高于 `publishConfig.registry`，执行发布的机器如果把 `@koklam` 映射到了别的源，不加这个参数会把包发到错误的源。先用 `--dry-run` 确认输出里有 `Publishing to https://registry.npmjs.org/`。
 - 发布后验证：`npm view @koklam/agent-cli version --@koklam:registry=https://registry.npmjs.org/`，并在干净目录安装后执行 `koklam --version`。

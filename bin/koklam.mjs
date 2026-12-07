@@ -28,7 +28,8 @@ const USAGE = `koklam ${CLI_VERSION} — Koklam 商户 AI 助手 CLI（只读）
                                           金额与 ID 为十进制字符串，分页固定每页 20 条
 
 环境变量：
-  KOKLAM_API_BASE_URL      云端地址（必填，无默认值；例如 https://api.example.com）
+  KOKLAM_API_BASE_URL      云端地址（agent login 必填，无默认值；例如 https://api.example.com）
+                          登录时读取并随会话保存，之后的命令沿用登录时的地址；换地址后需重新登录
 
 退出码：0 成功 / 2 参数错误 / 3 认证失效 / 4 服务端业务失败 / 5 网络错误、服务不可用或协议错误`;
 

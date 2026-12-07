@@ -2,7 +2,8 @@
 // 从内部私有仓库同步「商户命令子集」到本仓库：bin/、lib/、skills/ 与 doubao-plugin/。
 // 本仓库没有构建步骤，同步进来的源码就是 npm 包里的内容。
 // 用法：node scripts/sync.mjs [私有仓库路径，默认 ~/Documents/project/koklam-cli]
-// 同步后做两项边界校验：① 包内模块的相对引用必须全部落在同步清单内；② 不得出现内部运维侧的常量与路径。
+// 动本仓库之前先在源头上校验：① 三处版本一致；② 模块的相对引用必须全部落在同步清单内；
+// ③ 源码、Skill 与豆包插件的文本里不得出现内部运维侧常量；④ 两份 Skill 逐字节一致。
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -79,9 +80,49 @@ const versions = {
 if (new Set(Object.values(versions)).size !== 1) {
   fail(`版本不一致，先统一版本号再同步：${JSON.stringify(versions)}`);
 }
+const problems = [];
 for (const relative of [...FILES, SKILL_DIR, ...ROOT_DIRS]) {
-  if (!fs.existsSync(path.join(sourceRoot, relative))) fail(`私有仓库缺少 ${relative}`);
+  if (!fs.existsSync(path.join(sourceRoot, relative))) problems.push(`私有仓库缺少 ${relative}`);
 }
+if (problems.length) fail(`同步边界校验失败（未改动本仓库）：\n${problems.join('\n')}`);
+
+const scripts = FILES.filter((file) => file.endsWith('.mjs'));
+// 校验一：相对 import / 动态 import / new URL 的目标必须存在，且模块只能来自同步清单。
+const specifierPatterns = [/\bfrom\s+['"](\.{1,2}\/[^'"]+)['"]/g, /\bimport\(\s*['"](\.{1,2}\/[^'"]+)['"]/g, /\bnew URL\(\s*['"](\.{1,2}\/[^'"]+)['"]/g];
+for (const file of scripts) {
+  const code = fs.readFileSync(path.join(sourceRoot, file), 'utf8');
+  for (const pattern of specifierPatterns) {
+    for (const match of code.matchAll(pattern)) {
+      const target = path.resolve(sourceRoot, path.dirname(file), match[1]);
+      if (!fs.existsSync(target)) {
+        problems.push(`${file} 引用了不存在的路径：${match[1]}`);
+      } else if (/\.[cm]?js$/.test(target)) {
+        const normalized = path.relative(sourceRoot, target).split(path.sep).join('/');
+        if (!FILES.includes(normalized)) problems.push(`${file} 引用了同步清单之外的模块：${match[1]}`);
+      }
+    }
+  }
+}
+// 校验二：随包分发的全部文本（源码、Skill、豆包插件）都不得含运维侧常量。
+const texts = [
+  ...scripts,
+  ...listFiles(path.join(sourceRoot, SKILL_DIR)).map((file) => `${SKILL_DIR}/${file}`),
+  ...ROOT_DIRS.flatMap((dir) => listFiles(path.join(sourceRoot, dir)).map((file) => `${dir}/${file}`)),
+];
+for (const file of texts) {
+  const text = fs.readFileSync(path.join(sourceRoot, file), 'utf8');
+  for (const [token, label] of FORBIDDEN) {
+    if (text.includes(token)) problems.push(`${file} 含${label}：${token}`);
+  }
+}
+// 校验三：两份 Skill 逐字节一致。
+const pluginSkillRoot = path.join(sourceRoot, 'doubao-plugin', 'skills', 'koklam');
+const skillFiles = listFiles(path.join(sourceRoot, SKILL_DIR)).sort();
+const pluginSkillFiles = listFiles(pluginSkillRoot).sort();
+const skillMismatch = skillFiles.join('\n') !== pluginSkillFiles.join('\n')
+  || skillFiles.some((file) => !fs.readFileSync(path.join(sourceRoot, SKILL_DIR, file)).equals(fs.readFileSync(path.join(pluginSkillRoot, file))));
+if (skillMismatch) problems.push('skills/koklam 与 doubao-plugin/skills/koklam 不一致，先在私有仓库对齐');
+if (problems.length) fail(`同步边界校验失败（未改动本仓库）：\n${problems.join('\n')}`);
 
 for (const dir of REBUILT_DIRS) {
   fs.rmSync(path.join(repoRoot, dir), { recursive: true, force: true });
@@ -92,42 +133,6 @@ for (const relative of FILES) {
   fs.copyFileSync(path.join(sourceRoot, relative), target);
 }
 fs.cpSync(path.join(sourceRoot, SKILL_DIR), path.join(repoRoot, SKILL_DIR), { recursive: true });
-
-const problems = [];
-const synced = FILES.filter((file) => file.endsWith('.mjs'));
-// 边界校验一：同步进来的每个源文件都不得含运维侧常量。
-for (const file of synced) {
-  const code = fs.readFileSync(path.join(repoRoot, file), 'utf8');
-  for (const [token, label] of FORBIDDEN) {
-    if (code.includes(token)) problems.push(`${file} 含${label}：${token}`);
-  }
-}
-// 边界校验二：相对 import / 动态 import / new URL 的目标必须落在同步清单内。
-const specifierPatterns = [/\bfrom\s+['"](\.{1,2}\/[^'"]+)['"]/g, /\bimport\(\s*['"](\.{1,2}\/[^'"]+)['"]/g, /\bnew URL\(\s*['"](\.{1,2}\/[^'"]+)['"]/g];
-for (const file of synced) {
-  const code = fs.readFileSync(path.join(repoRoot, file), 'utf8');
-  for (const pattern of specifierPatterns) {
-    for (const match of code.matchAll(pattern)) {
-      const target = path.resolve(repoRoot, path.dirname(file), match[1]);
-      if (!fs.existsSync(target)) problems.push(`${file} 引用了不存在的路径：${match[1]}`);
-      else if (/\.[cm]?js$/.test(target)) {
-        const normalized = path.relative(repoRoot, target).split(path.sep).join('/');
-        if (!synced.includes(normalized)) problems.push(`${file} 引用了同步清单之外的模块：${match[1]}`);
-      }
-    }
-  }
-}
-
-const skillRoot = path.join(repoRoot, SKILL_DIR);
-const pluginSkillRoot = path.join(sourceRoot, 'doubao-plugin', 'skills', 'koklam');
-const skillFiles = listFiles(skillRoot).sort();
-const pluginSkillFiles = listFiles(pluginSkillRoot).sort();
-const skillMismatch = skillFiles.join('\n') !== pluginSkillFiles.join('\n')
-  || skillFiles.some((file) => !fs.readFileSync(path.join(skillRoot, file)).equals(fs.readFileSync(path.join(pluginSkillRoot, file))));
-if (skillMismatch) problems.push('skills/koklam 与 doubao-plugin/skills/koklam 不一致，先在私有仓库对齐');
-
-if (problems.length) fail(`同步边界校验失败：\n${problems.join('\n')}`);
-
 for (const relative of ROOT_DIRS) {
   const target = path.join(repoRoot, relative);
   fs.rmSync(target, { recursive: true, force: true });
