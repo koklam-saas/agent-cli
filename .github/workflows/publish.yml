@@ -1,0 +1,46 @@
+# 推送 v<版本号> 标签（如 v0.2.1，版本号与 package.json 的 version 一致）即自动发布到 npm。
+# 身份走 npm Trusted Publishing：不保存 npm 令牌，发布时不需要验证码。
+# 前提：npmjs 上 @koklam/agent-cli 的 Settings → Trusted publishing 已登记
+# 组织 koklam-saas、仓库 agent-cli、工作流文件 publish.yml，并允许 npm publish。
+name: 发布到 npm
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      - name: 校验标签与版本号一致
+        if: github.event_name == 'push'
+        run: |
+          expected="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "::error file=package.json,title=标签与版本号不一致::标签 $GITHUB_REF_NAME 应为 $expected"
+            exit 1
+          fi
+
+      - name: 演练（只打包并核对 npm 身份，不上传）
+        if: github.event_name == 'workflow_dispatch'
+        run: npm publish --dry-run --force --loglevel verbose
+
+      - name: 发布到 npm
+        if: github.event_name == 'push'
+        run: npm publish --loglevel verbose

@@ -177,7 +177,8 @@ Node.js 版本低于 22。用 `node -v` 确认后先升级 Node.js，再重新�
 - 本仓库就是 npm 包本身：`package.json` 的 `version` 是版本号的唯一事实源，没有构建步骤。
 - 公开仓库的提交会连同作者邮箱一起对外可见：提交前确认 `git config user.email` 用的是 GitHub 的 noreply 地址或工作邮箱，不要用个人邮箱。
 - `bin/`、`lib/`、`skills/` 由内部仓库同步生成，**不要在本仓库手改**：改完内部仓库并统一三处版本号（内部仓库 `package.json`、`doubao-plugin/plugin.json`、本仓库 `package.json`）后执行 `npm run sync`，它会校验版本一致、模块引用闭包，以及不含内部运维侧常量。
-- 发布：`npm publish --@koklam:registry=https://registry.npmjs.org/`。必须带这个参数——npm 选源时 scope 映射的优先级高于 `publishConfig.registry`，执行发布的机器如果把 `@koklam` 映射到了别的源，不加这个参数会把包发到错误的源。先用 `--dry-run` 确认输出里有 `Publishing to https://registry.npmjs.org/`。
+- 发布：推送标签即自动发布，不用在本机登录 npm。版本号同步到本仓库后执行 `git tag v0.2.1 && git push origin v0.2.1`（标签是 `v` 加 `package.json` 的 `version`），`.github/workflows/publish.yml` 会校验两者一致，再用 npm Trusted Publishing 发布，结果在仓库的 Actions 页看。前提是 npmjs 上 `@koklam/agent-cli` 的 Settings → Trusted publishing 已登记组织 `koklam-saas`、仓库 `agent-cli`、工作流文件 `publish.yml`，并允许 `npm publish`。想确认登记是否生效，在 Actions 页手动运行一次该工作流（只演练，不上传），日志里出现 `oidc Successfully retrieved and set token` 即为已生效。
+- 兜底（自动发布不可用时）：在本机执行 `npm publish --@koklam:registry=https://registry.npmjs.org/ --otp=<验证码>`。必须带 `--@koklam:registry` 这个参数——npm 选源时 scope 映射的优先级高于 `publishConfig.registry`，执行发布的机器如果把 `@koklam` 映射到了别的源，不加这个参数会把包发到错误的源。
 - 发布后验证：`npm view @koklam/agent-cli version --@koklam:registry=https://registry.npmjs.org/`，并在干净目录安装后执行 `koklam --version`。
 
 ## 许可
