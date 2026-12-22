@@ -28,6 +28,9 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
 
+      - name: 校验公开内容不含敏感信息与裸 IP
+        run: node scripts/sync.mjs --check
+
       - name: 校验标签与版本号一致
         if: github.event_name == 'push'
         run: |

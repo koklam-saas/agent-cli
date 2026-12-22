@@ -20,23 +20,21 @@ koklam --help
 
 ## 配置云端地址
 
-程序不内置任何默认地址。执行 `koklam agent login` 时**必须**先配置云端地址；登录后它会随会话保存，之后的命令都沿用登录时的地址（令牌只会发回签发它的地址）：
+程序不内置任何默认地址。执行 `koklam agent login` 时**必须**先配置云端地址（请向门店管理员或 Koklam 服务提供方获取实际地址）；登录后它会随会话保存，之后的命令都沿用登录时的地址（令牌只会发回签发它的地址）：
 
 ```sh
-export KOKLAM_API_BASE_URL=http://103.236.88.53:35590
+export KOKLAM_API_BASE_URL=https://api.example.com
 ```
 
 写入 `~/.zshrc` 或 `~/.bashrc` 可长期生效。Windows：
 
 ```powershell
-setx KOKLAM_API_BASE_URL http://103.236.88.53:35590
+setx KOKLAM_API_BASE_URL https://api.example.com
 ```
 
 然后重新打开终端。
 
-> 更换地址后（例如以后换成 HTTPS 域名）需要重新执行 `koklam agent login`，已保存的登录不会自动切到新地址。
-
-> 注意：当前地址是 IP + HTTP，传输不加密——登录令牌和查询到的营业数据在网络上以明文传输，同一网络中的第三方有可能看到或篡改。启用正式 HTTPS 域名后，把这个变量换成新地址即可，命令不变。
+> 更换地址后需要重新执行 `koklam agent login`，已保存的登录不会自动切到新地址。
 
 ## 登录
 
@@ -87,9 +85,7 @@ koklam skill install --dir ~/.codex/skills    # Codex 用户：装到 Codex 的 
 
 ## 豆包电脑版
 
-仓库的 `doubao-plugin/` 目录是豆包电脑版的个人插件，包含连接器声明（安装命令 `npm install -g @koklam/agent-cli`、登录命令 `koklam agent login`、状态检查 `koklam agent status --json`）和同一份 Skill。
-
-> 侧载入口与步骤**尚未实测**，本节待补充。在此之前，可以在豆包电脑版里让 AI 助手按上面的 README 安装并引导登录。
+仓库的 `doubao-plugin/` 目录提供豆包电脑版个人插件配置，包含连接器声明（安装命令 `npm install -g @koklam/agent-cli`、登录命令 `koklam agent login`、状态检查 `koklam agent status --json`）和同一份 Skill。也可以直接在豆包电脑版里让 AI 助手按本文档安装 CLI 并引导登录。
 
 ## 命令清单
 
@@ -149,7 +145,7 @@ rm -r ~/.koklam/agent ~/.agents/skills/koklam            # 本地会话与已安
 
 | 变量 | 必填 | 说明 |
 | --- | --- | --- |
-| `KOKLAM_API_BASE_URL` | 登录时必填 | 云端地址，例如 `http://103.236.88.53:35590`；登录时读取并随会话保存 |
+| `KOKLAM_API_BASE_URL` | 登录时必填 | 云端地址，例如 `https://api.example.com`；登录时读取并随会话保存 |
 | `KOKLAM_NPM_REGISTRY` | 否 | `koklam agent upgrade --check` 使用的 npm 源；不设置时先查官方源，失败再查 npmmirror |
 | `KOKLAM_SESSION_DIR` | 否 | 数据目录，默认 `~/.koklam`（登录会话与二维码图片都在它下面的 `agent/`） |
 
@@ -169,17 +165,6 @@ Node.js 版本低于 22。用 `node -v` 确认后先升级 Node.js，再重新�
 
 **查询返回没有权限（退出码 4）**
 当前登录账号没有对应权限，请联系门店管理员在 Koklam 里为账号开通。
-
----
-
-## 维护者说明
-
-- 本仓库就是 npm 包本身：`package.json` 的 `version` 是版本号的唯一事实源，没有构建步骤。
-- 公开仓库的提交会连同作者邮箱一起对外可见：提交前确认 `git config user.email` 用的是 GitHub 的 noreply 地址或工作邮箱，不要用个人邮箱。
-- `bin/`、`lib/`、`skills/` 由内部仓库同步生成，**不要在本仓库手改**：改完内部仓库并统一三处版本号（内部仓库 `package.json`、`doubao-plugin/plugin.json`、本仓库 `package.json`）后执行 `npm run sync`，它会校验版本一致、模块引用闭包，以及不含内部运维侧常量。
-- 发布：推送标签即自动发布，不用在本机登录 npm。版本号同步到本仓库后执行 `git tag v0.2.1 && git push origin v0.2.1`（标签是 `v` 加 `package.json` 的 `version`），`.github/workflows/publish.yml` 会校验两者一致，再用 npm Trusted Publishing 发布，结果在仓库的 Actions 页看。前提是 npmjs 上 `@koklam/agent-cli` 的 Settings → Trusted publishing 已登记组织 `koklam-saas`、仓库 `agent-cli`、工作流文件 `publish.yml`，并允许 `npm publish`。想确认登记是否生效，在 Actions 页手动运行一次该工作流（只演练，不上传），日志里出现 `oidc Successfully retrieved and set token` 即为已生效；出现 `oidc Failed token exchange request` 则是还没登记或登记内容与工作流不一致。
-- 兜底（自动发布不可用时）：在本机执行 `npm publish --@koklam:registry=https://registry.npmjs.org/ --otp=<验证码>`。必须带 `--@koklam:registry` 这个参数——npm 选源时 scope 映射的优先级高于 `publishConfig.registry`，执行发布的机器如果把 `@koklam` 映射到了别的源，不加这个参数会把包发到错误的源。
-- 发布后验证：`npm view @koklam/agent-cli version --@koklam:registry=https://registry.npmjs.org/`，并在干净目录安装后执行 `koklam --version`。
 
 ## 许可
 
