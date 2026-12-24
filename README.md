@@ -40,7 +40,7 @@ setx KOKLAM_API_BASE_URL https://api.example.com
 koklam agent login --grant "$KOKLAM_GRANT_ID"
 ```
 
-1. 使用 Koklam 为你创建的授权 ID。CLI 在终端显示二维码，并把图片保存到 `~/.koklam/agent/qr-<时间戳>.png`。
+1. 在 Koklam App「设置 → 账号安全 → Agent 授权」选择门店和工具，复制授权 ID。CLI 在终端显示二维码，并把图片保存到 `~/.koklam/agent/qr-<时间戳>.png`。
 2. 用 **Koklam App** 扫一扫，核对请求方、有效期、门店和工具后由你本人批准。二维码有效期 **120 秒**。
 3. 登录完成后运行 `koklam commands --json` 核对工具。看不到目标工具时，检查授权，不要猜工具名或直接请求业务接口。
 
