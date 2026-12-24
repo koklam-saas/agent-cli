@@ -1,14 +1,14 @@
 {
   "name": "koklam",
-  "version": "0.2.1",
-  "description": "查询 Koklam 门店营业、收款、商品与库存预警。",
+  "version": "0.3.0",
+  "description": "在商户授权范围内调用 Koklam 工具，提议写入由商户确认。",
   "extensions": {
     "com.doubao": {
       "displayName": {
         "zh": "Koklam 门店助手"
       },
       "displayDescription": {
-        "zh": "用自然语言查看门店营业数据。"
+        "zh": "使用授权的 Koklam 工具查询数据并跟踪确认回执。"
       },
       "pluginVisiblePlatforms": ["pc"]
     }

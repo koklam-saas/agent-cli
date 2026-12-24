@@ -24,9 +24,7 @@ const FILES = [
   'lib/agent/commands.mjs',
   'lib/agent/qrcode.mjs',
   'lib/agent/resources.mjs',
-  'lib/agent/store-resolver.mjs',
   'lib/agent/upgrade.mjs',
-  'lib/agent/whitelists.mjs',
 ];
 /** 同步时整体重建的目录：私有仓库里删掉的模块不会留在包里。 */
 const REBUILT_DIRS = ['bin', 'lib', 'skills'];

@@ -1,7 +1,7 @@
 {
   "name": "@koklam/agent-cli",
-  "version": "0.2.1",
-  "description": "Koklam 商户 AI 助手 CLI（只读）：用商户自己的账号查看门店营业、收款、商品与库存预警",
+  "version": "0.3.0",
+  "description": "Koklam 商户 Agent CLI：按授权发现和调用工具，写入须由商户在 App 确认",
   "type": "module",
   "license": "UNLICENSED",
   "bin": {
